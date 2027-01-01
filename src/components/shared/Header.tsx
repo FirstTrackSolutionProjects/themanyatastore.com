@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Search, ShoppingBag, Sparkles, User as UserIcon, X } from 'lucide-react';
+import { Heart, LogOut, Menu, Search, ShoppingBag, Sparkles, User as UserIcon, X } from 'lucide-react';
 import type { Category, User } from '../../types';
 
 interface Props {
   currentUser: User | null;
   categories: Category[];
   cartCount: number;
+  wishlistCount: number;
   onOpenCart: () => void;
   onLogout: () => void;
 }
@@ -14,12 +15,20 @@ interface Props {
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
   { to: '/shop', label: 'Shop', end: false },
+  { to: '/wishlist', label: 'Wishlist', end: false },
   { to: '/refer-earn', label: 'Refer & Earn', end: false },
   { to: '/learn', label: 'Learn', end: false },
   { to: '/pages/about', label: 'About', end: false },
 ];
 
-export default function Header({ currentUser, categories, cartCount, onOpenCart, onLogout }: Props) {
+export default function Header({
+  currentUser,
+  categories,
+  cartCount,
+  wishlistCount,
+  onOpenCart,
+  onLogout,
+}: Props) {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -47,12 +56,21 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart,
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center gap-4 lg:h-20">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="ManyataStore home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-400 text-white shadow-lg shadow-brand-500/30">
-              <ShoppingBag className="h-5 w-5" />
-            </span>
+          <Link
+            to="/"
+            className="flex shrink-0 items-center gap-2.5"
+            aria-label="Manyatamart home"
+          >
+            {/* Brand Logo */}
+            <img
+              src="/images/Logo_Design.jpeg"
+              alt="Manyatamart Logo"
+              className="h-11 w-11 rounded-xl object-contain"
+            />
+
+            {/* Brand Name */}
             <span className="font-display text-xl font-bold tracking-tight text-slate-900">
-              Manyata<span className="text-brand-600">Store</span>
+              Manyata<span className="text-brand-600">mart</span>
             </span>
           </Link>
 
@@ -69,14 +87,16 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart,
           </form>
 
           <nav className="hidden items-center gap-1 lg:flex">
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.filter((item) => item.to !== '/wishlist').map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
                   `rounded-lg px-3.5 py-2 text-sm font-medium transition ${
-                    isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    isActive
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`
                 }
               >
@@ -102,7 +122,10 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart,
               </div>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
-                <Link to="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
+                <Link
+                  to="/login"
+                  className="rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
+                >
                   Login
                 </Link>
                 <Link to="/register" className="btn-primary px-4 py-2 text-sm">
@@ -110,6 +133,19 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart,
                 </Link>
               </div>
             )}
+
+            <Link
+              to="/wishlist"
+              className="relative grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-95"
+              aria-label="Open wishlist"
+            >
+              <Heart className="h-5 w-5" />
+              {wishlistCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
 
             <button
               type="button"
@@ -176,6 +212,7 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart,
                 }
               >
                 {item.label}
+                {item.to === '/wishlist' && wishlistCount > 0 ? ` (${wishlistCount})` : ''}
               </NavLink>
             ))}
           </nav>
@@ -186,8 +223,12 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart,
               </button>
             ) : (
               <>
-                <Link to="/login" onClick={() => setMenuOpen(false)} className="btn-secondary">Login</Link>
-                <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary">Register</Link>
+                <Link to="/login" onClick={() => setMenuOpen(false)} className="btn-secondary">
+                  Login
+                </Link>
+                <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary">
+                  Register
+                </Link>
               </>
             )}
           </div>

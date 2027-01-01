@@ -20,7 +20,7 @@ async function postJson<T>(path: string, payload: object): Promise<T> {
       body: JSON.stringify(payload),
     });
   } catch {
-    throw new Error('Could not reach the ManyataStore server. Please try again in a moment.');
+    throw new Error('Could not reach the Manyatamart server. Please try again in a moment.');
   }
 
   const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
