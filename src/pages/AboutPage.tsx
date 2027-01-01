@@ -6,7 +6,7 @@
         We make everyday shopping delightful.
       </h1>
       <p className="mt-6 text-base leading-relaxed text-slate-600">
-        ManayaStore brings groceries, snacks, dairy, bakery, beverages and household
+        ManyataStore brings groceries, snacks, dairy, bakery, beverages and household
         essentials together in one beautiful, fast store — so you can spend less time
         shopping and more time living.
       </p>

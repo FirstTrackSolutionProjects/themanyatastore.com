@@ -1,39 +1,49 @@
-import { API_BASE_URL, API_ORIGIN } from './config';
+import { API_BASE_URL, API_ORIGIN, resolveAssetUrl } from './config';
+import { LOCAL_CATEGORIES, LOCAL_PRODUCTS, filterStoreCategories, filterStoreProducts } from './data/catalog';
+import type { Category, Product } from './types';
 
-export async function fetchProducts() {
+const fetchWithTimeout = (url: string) => fetch(url, { signal: AbortSignal.timeout(15000) });
+
+const LOCAL_IMAGE_BY_NAME = new Map(LOCAL_CATEGORIES.map((category) => [category.name.toLowerCase(), category.imageUrl]));
+
+// Backend returns relative upload paths (e.g. /uploads/x.jpg); make them absolute.
+// If the backend category has no image, fall back to the built-in image for the same name.
+function normalizeCategory(category: Category): Category {
+  const imageUrl =
+    resolveAssetUrl(category.imageUrl) || LOCAL_IMAGE_BY_NAME.get(category.name.toLowerCase()) || null;
+  return { ...category, imageUrl };
+}
+
+function normalizeProduct(product: Product): Product {
+  return {
+    ...product,
+    imageUrl: resolveAssetUrl(product.imageUrl),
+    category: product.category ? normalizeCategory(product.category) : product.category ?? null,
+  };
+}
+
+export async function fetchProducts(): Promise<Product[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/products`, {
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) throw new Error('Failed to fetch products');
-    return res.json();
+    const response = await fetchWithTimeout(`${API_BASE_URL}/products`);
+    if (!response.ok) throw new Error('Failed to fetch products');
+    const data = (await response.json()) as Product[];
+    if (!Array.isArray(data)) throw new Error('Unexpected products response');
+    return filterStoreProducts(data.map(normalizeProduct));
   } catch (error) {
-    console.warn('Products API failed, using fallback data');
-    return [
-      { id: 1, name: 'Basmati Rice 5kg', price: 499, category: { id: 1, name: 'Groceries' } },
-      { id: 2, name: 'Fresh Milk 1L', price: 65, category: { id: 2, name: 'Dairy' } },
-      { id: 3, name: 'Chocolate Cookies', price: 120, category: { id: 3, name: 'Snacks' } },
-      { id: 4, name: 'Green Tea 100g', price: 220, category: { id: 4, name: 'Beverages' } },
-    ];
+    console.warn('Products API unavailable, showing built-in catalog.', error);
+    return filterStoreProducts(LOCAL_PRODUCTS);
   }
 }
 
-export async function fetchCategories() {
+export async function fetchCategories(): Promise<Category[]> {
   try {
-    const res = await fetch(`${API_ORIGIN}/categories`, {
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) throw new Error('Failed to fetch categories');
-    return res.json();
+    const response = await fetchWithTimeout(`${API_ORIGIN}/categories`);
+    if (!response.ok) throw new Error('Failed to fetch categories');
+    const data = (await response.json()) as Category[];
+    if (!Array.isArray(data)) throw new Error('Unexpected categories response');
+    return filterStoreCategories(data.map(normalizeCategory));
   } catch (error) {
-    console.warn('Categories API failed, using fallback data');
-    return [
-      { id: 1, name: 'Groceries' },
-      { id: 2, name: 'Dairy' },
-      { id: 3, name: 'Snacks' },
-      { id: 4, name: 'Beverages' },
-      { id: 5, name: 'Bakery' },
-      { id: 6, name: 'Household' },
-    ];
+    console.warn('Categories API unavailable, showing built-in categories.', error);
+    return filterStoreCategories(LOCAL_CATEGORIES);
   }
 }

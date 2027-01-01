@@ -1,6 +1,8 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
+import ProductImage from '../components/shared/ProductImage';
+import { filterStoreCategories } from '../data/catalog';
 import type { Category, Product } from '../types';
 
 interface Props {
@@ -10,29 +12,21 @@ interface Props {
   loading: boolean;
 }
 
-// Fruits are removed from category filtering
-const REMOVED_CATEGORIES = ['fruit', 'fruits', 'fresh fruit', 'fresh fruits'];
-
 export default function ShopPage({ categories, products, onAddToCart, loading }: Props) {
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(params.get('q') ?? '');
+  const searchText = params.get('q') ?? '';
   const activeCategory = params.get('category') ?? 'all';
 
-  const filteredCategories = useMemo(
-    () => categories.filter((c) => !REMOVED_CATEGORIES.includes(c.name.toLowerCase().trim())),
-    [categories]
-  );
+  const visibleCategories = useMemo(() => filterStoreCategories(categories), [categories]);
 
   const filteredProducts = useMemo(() => {
-    const q = (params.get('q') ?? '').toLowerCase().trim();
-    return products.filter((p) => {
-      const catName = (p.category?.name ?? '').toLowerCase();
-      if (REMOVED_CATEGORIES.some((r) => catName.includes(r))) return false;
-      if (activeCategory !== 'all' && String(p.categoryId) !== activeCategory) return false;
-      if (q && !p.name.toLowerCase().includes(q)) return false;
+    const q = searchText.toLowerCase().trim();
+    return products.filter((product) => {
+      if (activeCategory !== 'all' && String(product.categoryId) !== activeCategory) return false;
+      if (q && !product.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [products, activeCategory, params]);
+  }, [products, activeCategory, searchText]);
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -41,36 +35,38 @@ export default function ShopPage({ categories, products, onAddToCart, loading }:
     setParams(next);
   };
 
+  const title =
+    activeCategory === 'all'
+      ? 'All Products'
+      : visibleCategories.find((c) => String(c.id) === activeCategory)?.name ?? 'Products';
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
       <div className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Marketplace</p>
-        <h1 className="mt-1 font-display text-3xl font-bold text-slate-900 sm:text-4xl">
-          {activeCategory === 'all' ? 'All Products' : filteredCategories.find((c) => String(c.id) === activeCategory)?.name ?? 'Products'}
-        </h1>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Store</p>
+        <h1 className="mt-1 font-display text-3xl font-bold text-slate-900 sm:text-4xl">{title}</h1>
       </div>
 
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && updateParam('q', query)}
-            placeholder="Search products…"
+            defaultValue={searchText}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') updateParam('q', (e.target as HTMLInputElement).value.trim());
+            }}
+            placeholder="Search products… (press Enter)"
             className="input pl-11"
           />
         </div>
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-slate-400" />
-          <select
-            value={activeCategory}
-            onChange={(e) => updateParam('category', e.target.value)}
-            className="input w-full sm:w-56"
-          >
+          <select value={activeCategory} onChange={(e) => updateParam('category', e.target.value)} className="input w-full sm:w-56">
             <option value="all">All categories</option>
-            {filteredCategories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+            {visibleCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
             ))}
           </select>
         </div>
@@ -90,27 +86,26 @@ export default function ShopPage({ categories, products, onAddToCart, loading }:
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {filteredProducts.map((p) => (
-            <div key={p.id} className="group card overflow-hidden p-4 transition hover:-translate-y-1 hover:shadow-lift">
-              <Link to={`/product/${p.id}`}>
+            <div key={p.id} className="group card flex flex-col overflow-hidden p-4 transition hover:-translate-y-1 hover:shadow-lift">
+              <Link to={`/product/${p.id}`} className="block">
                 <div className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-slate-50">
-                  {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name} className="h-full w-full object-contain p-3 transition group-hover:scale-105" />
-                  ) : (
-                    <span className="text-xs text-slate-400">No image</span>
-                  )}
+                  <div className="h-full w-full transition group-hover:scale-105">
+                    <ProductImage product={p} />
+                  </div>
                 </div>
               </Link>
-              <div className="mt-3">
-                <p className="text-xs text-slate-400">{p.category?.name ?? 'Essentials'}</p>
-                <Link to={`/product/${p.id}`} className="mt-0.5 line-clamp-2 block text-sm font-semibold text-slate-800 hover:text-brand-700">
+              <div className="mt-3 flex flex-1 flex-col">
+                <p className="text-xs text-slate-400">{p.unit ?? p.category?.name ?? 'Essentials'}</p>
+                <Link to={`/product/${p.id}`} className="mt-0.5 line-clamp-2 text-sm font-semibold text-slate-800 hover:text-brand-700">
                   {p.name}
                 </Link>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-base font-bold text-brand-700">₹{p.price}</span>
+                <div className="mt-auto flex items-center justify-between pt-3">
+                  <span className="text-base font-bold text-brand-700">₹{p.salePrice ?? p.price}</span>
                   <button
+                    type="button"
                     onClick={() => onAddToCart(p)}
                     className="grid h-9 w-9 place-items-center rounded-lg bg-slate-900 text-white transition hover:bg-brand-600 active:scale-95"
-                    aria-label="Add to cart"
+                    aria-label={`Add ${p.name} to cart`}
                   >
                     +
                   </button>

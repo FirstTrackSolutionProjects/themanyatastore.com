@@ -1,62 +1,67 @@
-﻿import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Search, Menu, X, User, MapPin, Sparkles } from 'lucide-react';
-import type { User as UserType, Category } from '../../types';
+import { LogOut, Menu, Search, ShoppingBag, Sparkles, User as UserIcon, X } from 'lucide-react';
+import type { Category, User } from '../../types';
 
 interface Props {
-  currentUser: UserType | null;
+  currentUser: User | null;
   categories: Category[];
   cartCount: number;
   onOpenCart: () => void;
+  onLogout: () => void;
 }
 
-export default function Header({ currentUser, categories, cartCount, onOpenCart }: Props) {
+const NAV_ITEMS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/shop', label: 'Shop', end: false },
+  { to: '/refer-earn', label: 'Refer & Earn', end: false },
+  { to: '/learn', label: 'Learn', end: false },
+  { to: '/pages/about', label: 'About', end: false },
+];
+
+export default function Header({ currentUser, categories, cartCount, onOpenCart, onLogout }: Props) {
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate(`/shop?q=${encodeURIComponent(query)}`);
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    navigate(`/shop?q=${encodeURIComponent(query.trim())}`);
+    setMenuOpen(false);
   };
 
-  const navItems = [
-    { to: '/', label: 'Home' },
-    { to: '/shop', label: 'Shop' },
-    { to: '/pages/about', label: 'About' },
-    { to: '/contact', label: 'Contact' },
-  ];
+  const handleLogout = () => {
+    setMenuOpen(false);
+    onLogout();
+  };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
       <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-xs font-medium sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-1.5 text-xs font-medium sm:px-6">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Free delivery on orders above ₹499
-          </span>
-          <span className="hidden items-center gap-1.5 sm:inline-flex">
-            <MapPin className="h-3.5 w-3.5" /> Delivering to your city
           </span>
         </div>
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center gap-4 lg:h-20">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="ManyataStore home">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-400 text-white shadow-lg shadow-brand-500/30">
               <ShoppingBag className="h-5 w-5" />
             </span>
             <span className="font-display text-xl font-bold tracking-tight text-slate-900">
-              Manaya<span className="text-brand-600">Store</span>
+              Manyata<span className="text-brand-600">Store</span>
             </span>
           </Link>
 
-          <form onSubmit={submit} className="hidden flex-1 md:block">
+          <form onSubmit={submitSearch} className="hidden flex-1 md:block">
             <div className="relative mx-auto max-w-xl">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search groceries, snacks, dairy…"
                 className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-11 pr-4 text-sm outline-none transition focus:border-brand-300 focus:bg-white focus:ring-4 focus:ring-brand-100"
               />
@@ -64,16 +69,14 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart 
           </form>
 
           <nav className="hidden items-center gap-1 lg:flex">
-            {navItems.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.end}
                 className={({ isActive }) =>
                   `rounded-lg px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`
                 }
               >
@@ -83,15 +86,33 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart 
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <Link
-              to="/account"
-              className="hidden items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:flex"
-            >
-              <User className="h-4 w-4" />
-              {currentUser ? currentUser.name.split(' ')[0] : 'Sign in'}
-            </Link>
+            {currentUser ? (
+              <div className="hidden items-center gap-1 sm:flex">
+                <span className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
+                  <UserIcon className="h-4 w-4" />
+                  {currentUser.name.split(' ')[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-red-600"
+                >
+                  <LogOut className="h-4 w-4" /> Logout
+                </button>
+              </div>
+            ) : (
+              <div className="hidden items-center gap-2 sm:flex">
+                <Link to="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
+                  Login
+                </Link>
+                <Link to="/register" className="btn-primary px-4 py-2 text-sm">
+                  Register
+                </Link>
+              </div>
+            )}
 
             <button
+              type="button"
               onClick={onOpenCart}
               className="relative grid h-11 w-11 place-items-center rounded-xl bg-slate-900 text-white transition hover:bg-slate-800 active:scale-95"
               aria-label="Open cart"
@@ -105,48 +126,49 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart 
             </button>
 
             <button
-              onClick={() => setOpen(!open)}
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
               className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"
               aria-label="Menu"
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
         <div className="hidden gap-2 overflow-x-auto pb-3 lg:flex">
-          {categories.slice(0, 8).map((c) => (
+          {categories.slice(0, 9).map((category) => (
             <Link
-              key={c.id}
-              to={`/shop?category=${c.id}`}
+              key={category.id}
+              to={`/shop?category=${category.id}`}
               className="whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
             >
-              {c.name}
+              {category.name}
             </Link>
           ))}
         </div>
       </div>
 
-      {open && (
+      {menuOpen && (
         <div className="border-t border-slate-100 bg-white px-4 py-4 lg:hidden">
-          <form onSubmit={submit} className="mb-4">
+          <form onSubmit={submitSearch} className="mb-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search…"
                 className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-11 pr-4 text-sm outline-none"
               />
             </div>
           </form>
           <nav className="grid gap-1">
-            {navItems.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
-                onClick={() => setOpen(false)}
+                end={item.end}
+                onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   `rounded-xl px-4 py-3 text-sm font-medium ${
                     isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50'
@@ -157,6 +179,18 @@ export default function Header({ currentUser, categories, cartCount, onOpenCart 
               </NavLink>
             ))}
           </nav>
+          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
+            {currentUser ? (
+              <button type="button" onClick={handleLogout} className="btn-secondary col-span-2">
+                <LogOut className="h-4 w-4" /> Logout ({currentUser.name.split(' ')[0]})
+              </button>
+            ) : (
+              <>
+                <Link to="/login" onClick={() => setMenuOpen(false)} className="btn-secondary">Login</Link>
+                <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary">Register</Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </header>

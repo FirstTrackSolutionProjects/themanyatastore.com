@@ -1,16 +1,42 @@
-# React + Vite
+# ManyataStore (themanyatastore.com)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Grocery e-commerce storefront built with React, TypeScript, Vite, React Router and Tailwind CSS.
+It works in two modes: with the backend API (`VITE_API_ORIGIN`) or, if the API is unreachable,
+with the built-in catalog in `src/data/catalog.ts`.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build
+```
 
-## React Compiler
+Optional: create `.env` with `VITE_API_ORIGIN=http://localhost:5000` to point at the backend.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Project map
 
-## Expanding the ESLint configuration
+- `src/data/catalog.ts`: categories, sample products and the store filters (ready-to-eat and fruit categories are hidden; `HIDE_NON_GROCERY_CATEGORIES` hides footwear, garments, sports, mobile accessories and flowers).
+- `src/api.ts`: loads products and categories, resolves backend image paths, and falls back to the built-in catalog.
+- `src/auth.ts`: register / login calls to `/auth/register` and `/auth/login`, plus session helpers.
+- `src/pages/`: Home, Shop, Product, Cart, Checkout, Login, Register, Refer & Earn, Learn, About, Contact, Privacy.
+- `src/components/shared/`: Header, Footer, ProductImage (falls back to category image, then a text tile).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Images
+
+- `public/images/categories/`: category icons.
+- `public/images/photos/`: lifestyle photos used for categories, the hero and products.
+
+To use real product packshots, put files in `public/images/products/` and set `imageUrl` on the product in `src/data/catalog.ts`.
+Products without an image automatically show their category image.
+
+## Changes in this version
+
+- Brand renamed to ManyataStore (header, footer, titles, meta).
+- Ready-to-eat categories removed from the storefront.
+- Category section shows images.
+- Product images fixed: backend relative paths are resolved, and missing images fall back to category images.
+- New Login and Register pages.
+- New Refer & Earn page (with referral data from the backend) and Learn page (guides and FAQs).
+- Blinkit / BigBasket-style footer with category links and support links.
+- Missing `.ms-*` home-page styles added to `index.css`.

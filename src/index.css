@@ -14,6 +14,29 @@
 }
 
 @layer components {
+  /* ---- Storefront blocks (home page) ---- */
+  .ms-hero {
+    @apply relative overflow-hidden bg-gradient-to-br from-brand-50 via-white to-purple-50;
+  }
+  .ms-hero-blob {
+    @apply pointer-events-none absolute rounded-full opacity-40 blur-3xl;
+  }
+  .ms-cat-card {
+    @apply flex flex-col items-center gap-2.5 rounded-2xl bg-white p-3 shadow-soft ring-1 ring-black/5 transition hover:-translate-y-1 hover:shadow-lift;
+  }
+  .ms-cat-image {
+    @apply grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-brand-50 p-3;
+  }
+  .ms-product-card {
+    @apply relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-black/5 transition hover:-translate-y-1 hover:shadow-lift;
+  }
+  .ms-product-image {
+    @apply relative grid aspect-square place-items-center overflow-hidden bg-slate-50;
+  }
+  .ms-sale-badge {
+    @apply absolute left-2 top-2 z-10 rounded-md bg-accent-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white;
+  }
+
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:from-brand-700 hover:to-brand-600 hover:shadow-xl hover:shadow-brand-600/30 active:scale-[0.98];
   }

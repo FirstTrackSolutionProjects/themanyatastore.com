@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/shared/Header';
 import Footer from './components/shared/Footer';
 import HomePage from './pages/HomePage';
@@ -10,6 +10,11 @@ import CheckoutPage from './pages/CheckoutPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ReferEarnPage from './pages/ReferEarnPage';
+import LearnPage from './pages/LearnPage';
+import { clearSession, saveSession, type AuthResponse } from './auth';
 import { fetchCategories, fetchProducts } from './api';
 import type { CartItem, Category, Product, User } from './types';
 
@@ -23,55 +28,58 @@ const getStoredUser = (): User | null => {
 
 export default function App() {
   const navigate = useNavigate();
-  const [currentUser] = useState<User | null>(getStoredUser);
+  const location = useLocation();
+  const [currentUser, setCurrentUser] = useState<User | null>(getStoredUser);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.allSettled([fetchProducts(), fetchCategories()]).then(([p, c]) => {
-      setProducts(p.status === 'fulfilled' && Array.isArray(p.value) ? p.value : []);
-      setCategories(c.status === 'fulfilled' && Array.isArray(c.value) ? c.value : []);
+    let cancelled = false;
+    Promise.all([fetchProducts(), fetchCategories()]).then(([productList, categoryList]) => {
+      if (cancelled) return;
+      setProducts(productList);
+      setCategories(categoryList);
       setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const handleAuthenticated = (response: AuthResponse) => {
+    saveSession(response);
+    setCurrentUser(response.user);
+  };
+
+  const handleLogout = () => {
+    clearSession();
+    setCurrentUser(null);
+    navigate('/');
+  };
+
   const addToCart = (product: Product) => {
-    setCartItems((cur) => {
-      const existing = cur.find((i) => i.product.id === product.id);
+    setCartItems((current) => {
+      const existing = current.find((item) => item.product.id === product.id);
       if (existing) {
-        return cur.map((i) =>
-          i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i
-        );
+        return current.map((item) => (item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
       }
-      return [...cur, { product, quantity: 1 }];
+      return [...current, { product, quantity: 1 }];
     });
   };
 
-  const updateQuantity = (productId: number, qty: number) => {
-    if (qty <= 0) {
-      setCartItems((cur) => cur.filter((i) => i.product.id !== productId));
+  const updateQuantity = (productId: number, quantity: number) => {
+    if (quantity <= 0) {
+      setCartItems((current) => current.filter((item) => item.product.id !== productId));
       return;
     }
-    setCartItems((cur) =>
-      cur.map((i) => (i.product.id === productId ? { ...i, quantity: qty } : i))
-    );
+    setCartItems((current) => current.map((item) => (item.product.id === productId ? { ...item, quantity } : item)));
   };
 
-  const removeItem = (productId: number) =>
-    setCartItems((cur) => cur.filter((i) => i.product.id !== productId));
+  const removeItem = (productId: number) => setCartItems((current) => current.filter((item) => item.product.id !== productId));
 
-  const cartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
-
-  // Banners: empty array (kyunki API abhi nahi hai, ya jo bhi ho)
-  const banners: Array<{
-    id: number | string;
-    title: string;
-    subtitle?: string | null;
-    imageUrl: string;
-    linkUrl?: string | null;
-  }> = [];
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -80,62 +88,41 @@ export default function App() {
         categories={categories}
         cartCount={cartCount}
         onOpenCart={() => navigate('/cart')}
+        onLogout={handleLogout}
       />
 
       <main>
         <Routes>
-          <Route
-            path="/"
-            element={
-              <HomePage
-                categories={categories}
-                products={products}
-                banners={banners}
-                onOpenShop={() => navigate('/shop')}
-                onCategorySelect={(categoryId) => navigate(`/shop?category=${categoryId}`)}
-                onAddToCart={addToCart}
-              />
-            }
-          />
-          <Route
-            path="/shop"
-            element={
-              <ShopPage
-                categories={categories}
-                products={products}
-                onAddToCart={addToCart}
-                loading={loading}
-              />
-            }
-          />
-          <Route
-            path="/product/:productId"
-            element={
-              <ProductDetailPage
-                products={products}
-                onAddToCart={addToCart}
-              />
-            }
-          />
+          <Route path="/" element={<HomePage categories={categories} products={products} onAddToCart={addToCart} />} />
+          <Route path="/shop" element={<ShopPage categories={categories} products={products} onAddToCart={addToCart} loading={loading} />} />
+          <Route path="/product/:productId" element={<ProductDetailPage products={products} onAddToCart={addToCart} />} />
           <Route
             path="/cart"
+            element={<CartPage cartItems={cartItems} onUpdateQuantity={updateQuantity} onRemoveItem={removeItem} />}
+          />
+          <Route
+            path="/checkout"
             element={
-              <CartPage
-                cartItems={cartItems}
-                onUpdateQuantity={updateQuantity}
-                onRemoveItem={removeItem}
-              />
+              currentUser ? (
+                <CheckoutPage cartItems={cartItems} />
+              ) : (
+                <Navigate to="/login" state={{ from: location.pathname }} replace />
+              )
             }
           />
-          <Route path="/checkout" element={<CheckoutPage cartItems={cartItems} />} />
+          <Route path="/login" element={<LoginPage onAuthenticated={handleAuthenticated} />} />
+          <Route path="/register" element={<RegisterPage onAuthenticated={handleAuthenticated} />} />
+          <Route path="/refer-earn" element={<ReferEarnPage currentUser={currentUser} />} />
+          <Route path="/learn" element={<LearnPage />} />
           <Route path="/pages/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/account" element={<Navigate to="/login" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
-      <Footer />
+      <Footer categories={categories} />
     </div>
   );
 }
