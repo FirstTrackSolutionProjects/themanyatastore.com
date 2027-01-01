@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/shared/Header';
 import Footer from './components/shared/Footer';
@@ -16,9 +16,12 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ReferEarnPage from './pages/ReferEarnPage';
 import LearnPage from './pages/LearnPage';
-import { clearSession, saveSession, type AuthResponse } from './auth';
-import { fetchCategories, fetchProducts } from './api';
-import type { CartItem, Category, Product, User } from './types';
+import CustomerDashboardPage from './pages/CustomerDashboardPage';
+import PartnerDashboardPage from './pages/PartnerDashboardPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
+import { clearSession, fetchCurrentUser, getHomeRouteForRole, saveSession, type AuthResponse } from './auth';
+import { DEFAULT_SITE_SETTINGS, fetchCategories, fetchProducts, fetchSiteSettings } from './api';
+import type { CartItem, Category, Product, SiteSettings, User, UserRole } from './types';
 
 const CART_STORAGE_KEY = 'manyatamart_cart';
 const WISHLIST_STORAGE_KEY = 'manyatamart_wishlist';
@@ -49,28 +52,56 @@ const getStoredWishlist = (): number[] => {
   }
 };
 
+function RequireRole({
+  user,
+  roles,
+  children,
+}: {
+  user: User | null;
+  roles: UserRole[];
+  children: JSX.Element;
+}) {
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (!roles.includes(user.role)) return <Navigate to={getHomeRouteForRole(user.role)} replace />;
+  return children;
+}
+
 export default function App() {
   const navigate = useNavigate();
-  const location = useLocation();
   const [currentUser, setCurrentUser] = useState<User | null>(getStoredUser);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [cartItems, setCartItems] = useState<CartItem[]>(getStoredCart);
   const [wishlistIds, setWishlistIds] = useState<number[]>(getStoredWishlist);
   const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchProducts(), fetchCategories()]).then(([productList, categoryList]) => {
-      if (cancelled) return;
+  const loadCatalog = useCallback(async () => {
+    setCatalogError('');
+    try {
+      const [productList, categoryList, siteSettings] = await Promise.all([
+        fetchProducts(),
+        fetchCategories(),
+        fetchSiteSettings(),
+      ]);
       setProducts(productList);
       setCategories(categoryList);
+      setSettings(siteSettings);
+    } catch (err) {
+      setCatalogError(err instanceof Error ? err.message : 'Unable to reach store server.');
+    } finally {
       setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
+    }
   }, []);
+
+  useEffect(() => {
+    void loadCatalog();
+    void fetchCurrentUser().then((user) => {
+      if (user) setCurrentUser(user);
+    });
+  }, [loadCatalog]);
 
   useEffect(() => {
     try {
@@ -134,6 +165,7 @@ export default function App() {
   const removeItem = (productId: number) =>
     setCartItems((current) => current.filter((item) => item.product.id !== productId));
 
+  const clearCart = () => setCartItems([]);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -142,11 +174,23 @@ export default function App() {
       <Header
         currentUser={currentUser}
         categories={categories}
+        settings={settings}
         cartCount={cartCount}
         wishlistCount={wishlistIds.length}
         onOpenCart={() => navigate('/cart')}
         onLogout={handleLogout}
       />
+
+      {catalogError ? (
+        <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <span>{catalogError}</span>
+            <button type="button" onClick={() => void loadCatalog()} className="font-bold underline">
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <main>
         <Routes>
@@ -214,11 +258,38 @@ export default function App() {
           <Route
             path="/checkout"
             element={
-              currentUser ? (
-                <CheckoutPage cartItems={cartItems} />
-              ) : (
-                <Navigate to="/login" state={{ from: location.pathname }} replace />
-              )
+              <RequireRole user={currentUser} roles={['customer', 'partner', 'super_admin']}>
+                <CheckoutPage
+                  cartItems={cartItems}
+                  currentUser={currentUser!}
+                  settings={settings}
+                  onOrderPlaced={clearCart}
+                />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <RequireRole user={currentUser} roles={['customer', 'partner', 'super_admin']}>
+                <CustomerDashboardPage onProfileUpdated={setCurrentUser} />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/partner/dashboard"
+            element={
+              <RequireRole user={currentUser} roles={['partner', 'super_admin']}>
+                <PartnerDashboardPage categories={categories} onCatalogChanged={() => void loadCatalog()} />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <RequireRole user={currentUser} roles={['super_admin']}>
+                <AdminDashboardPage onSettingsUpdated={setSettings} onCatalogChanged={() => void loadCatalog()} />
+              </RequireRole>
             }
           />
           <Route path="/login" element={<LoginPage onAuthenticated={handleAuthenticated} />} />
@@ -228,7 +299,10 @@ export default function App() {
           <Route path="/pages/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-          <Route path="/account" element={<Navigate to="/login" replace />} />
+          <Route
+            path="/account"
+            element={<Navigate to={currentUser ? getHomeRouteForRole(currentUser.role) : '/login'} replace />}
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

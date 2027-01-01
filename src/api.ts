@@ -1,54 +1,106 @@
-import { API_BASE_URL, resolveAssetUrl } from './config';
-import { LOCAL_CATEGORIES, LOCAL_PRODUCTS, filterStoreCategories, filterStoreProducts } from './data/catalog';
-import type { Category, Product } from './types';
+import { API_BASE_URL, API_ORIGIN, resolveAssetUrl } from './config';
+import { filterStoreCategories, filterStoreProducts } from './data/catalog';
+import type { Category, Product, SiteSettings } from './types';
 
-const fetchWithTimeout = (url: string) => fetch(url, { signal: AbortSignal.timeout(15000) });
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  siteName: 'Manyatamart',
+  announcementText: 'Free delivery on orders above ₹499',
+  heroBadge: 'Free delivery over ₹499',
+  heroTitle: 'Groceries & essentials,',
+  heroHighlight: 'delivered fast.',
+  heroSubtitle: 'Shop vegetables, dairy, snacks, bakery, personal care and everyday staples from Manyatamart, all at fair prices.',
+  freeDeliveryThreshold: 499,
+  deliveryFee: 40,
+  supportEmail: '',
+  supportPhone: '',
+  hideNonGroceryCategories: false,
+  maintenanceMode: false,
+};
 
-const LOCAL_IMAGE_BY_NAME = new Map(LOCAL_CATEGORIES.map((category) => [category.name.toLowerCase(), category.imageUrl]));
-
-// Backend returns relative upload paths (e.g. /uploads/x.jpg); make them absolute.
-// If the backend category has no image, fall back to the built-in image for the same name.
 function normalizeCategory(category: Category): Category {
-  const imageUrl =
-    resolveAssetUrl(category.imageUrl) || LOCAL_IMAGE_BY_NAME.get(category.name.toLowerCase()) || null;
-  return { ...category, imageUrl };
+  return { ...category, imageUrl: resolveAssetUrl(category.imageUrl) };
 }
 
 function normalizeProduct(product: Product): Product {
-  const fallback = LOCAL_PRODUCTS.find(
-    (local) => local.id === product.id || local.name.toLowerCase() === product.name.toLowerCase()
-  );
   return {
-    ...fallback,
     ...product,
-    categoryId: product.categoryId ?? product.category?.id ?? fallback?.categoryId ?? null,
-    imageUrl: resolveAssetUrl(product.imageUrl) || fallback?.imageUrl || null,
-    category: product.category ? normalizeCategory(product.category) : fallback?.category ?? null,
+    imageUrl: resolveAssetUrl(product.imageUrl),
+    category: product.category ? normalizeCategory(product.category) : product.category ?? null,
   };
 }
 
-export async function fetchProducts(): Promise<Product[]> {
-  try {
-    const response = await fetchWithTimeout(`${API_BASE_URL}/products`);
-    if (!response.ok) throw new Error('Failed to fetch products');
-    const data = (await response.json()) as Product[];
-    if (!Array.isArray(data)) throw new Error('Unexpected products response');
-    return filterStoreProducts(data.map(normalizeProduct));
-  } catch (error) {
-    console.warn('Products API unavailable, showing built-in catalog.', error);
-    return filterStoreProducts(LOCAL_PRODUCTS);
+export function getAuthToken(): string | null {
+  return localStorage.getItem('token');
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((options.headers as Record<string, string>) || {}),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_ORIGIN}${path}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new Error('Could not reach the Manyatamart server. Make sure the backend is running.');
+  }
+
+  const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
+  if (!response.ok) {
+    throw new Error(body.error || body.message || `Request failed (${response.status})`);
+  }
+  return body as T;
+}
+
+export async function fetchProducts(): Promise<Product[]> {
+  const data = await apiFetch<Product[]>('/api/products');
+  if (!Array.isArray(data)) throw new Error('Unexpected products response');
+  return filterStoreProducts(data.map(normalizeProduct));
 }
 
 export async function fetchCategories(): Promise<Category[]> {
+  const data = await apiFetch<Category[]>('/categories');
+  if (!Array.isArray(data)) throw new Error('Unexpected categories response');
+  return filterStoreCategories(data.map(normalizeCategory));
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettings> {
   try {
-    const response = await fetchWithTimeout(`${API_BASE_URL}/categories`);
-    if (!response.ok) throw new Error('Failed to fetch categories');
-    const data = (await response.json()) as Category[];
-    if (!Array.isArray(data)) throw new Error('Unexpected categories response');
-    return filterStoreCategories(data.map(normalizeCategory));
-  } catch (error) {
-    console.warn('Categories API unavailable, showing built-in categories.', error);
-    return filterStoreCategories(LOCAL_CATEGORIES);
+    const data = await apiFetch<Partial<SiteSettings>>('/api/settings');
+    return { ...DEFAULT_SITE_SETTINGS, ...data };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
   }
+}
+
+export async function submitContactMessage(payload: { name: string; email: string; message: string }) {
+  return apiFetch<{ message: string; id: number }>('/api/contact', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchProductReviews(productId: number) {
+  return apiFetch<Array<{ id: string; author: string; rating: number; comment: string; date: string }>>(
+    `/api/products/${productId}/reviews`
+  );
+}
+
+export async function submitProductReview(
+  productId: number,
+  payload: { author: string; rating: number; comment: string }
+) {
+  return apiFetch<{ id: string; author: string; rating: number; comment: string; date: string }>(
+    `/api/products/${productId}/reviews`,
+    { method: 'POST', body: JSON.stringify(payload) }
+  );
 }

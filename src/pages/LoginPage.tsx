@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
-import { loginUser, type AuthResponse } from '../auth';
+import { getHomeRouteForRole, loginUser, type AuthResponse } from '../auth';
 
 interface Props {
   onAuthenticated: (response: AuthResponse) => void;
@@ -10,7 +10,7 @@ interface Props {
 export default function LoginPage({ onAuthenticated }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = (location.state as { from?: string } | null)?.from || '/';
+  const fromPath = (location.state as { from?: string } | null)?.from;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +35,7 @@ export default function LoginPage({ onAuthenticated }: Props) {
     try {
       const response = await loginUser({ email: email.trim(), password });
       onAuthenticated(response);
-      navigate(redirectTo, { replace: true });
+      navigate(fromPath || getHomeRouteForRole(response.user.role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
     } finally {
@@ -49,7 +49,7 @@ export default function LoginPage({ onAuthenticated }: Props) {
         <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Welcome back</p>
         <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-slate-900">Log in to Manyatamart</h1>
         <p className="mt-4 max-w-md text-base leading-relaxed text-slate-500">
-          Track your orders, manage your addresses and earn rewards by referring friends.
+          Customers, seller partners, and store owners can sign in here to access their dashboard.
         </p>
         <img
           src="/images/photos/store-aisle.webp"

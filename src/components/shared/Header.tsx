@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Heart, LogOut, Menu, Search, ShoppingBag, Sparkles, User as UserIcon, X } from 'lucide-react';
-import type { Category, User } from '../../types';
+import { Heart, LayoutDashboard, LogOut, Menu, Search, ShoppingBag, Sparkles, User as UserIcon, X } from 'lucide-react';
+import { getHomeRouteForRole } from '../../auth';
+import type { Category, SiteSettings, User } from '../../types';
 
 interface Props {
   currentUser: User | null;
   categories: Category[];
+  settings: SiteSettings;
   cartCount: number;
   wishlistCount: number;
   onOpenCart: () => void;
@@ -24,6 +26,7 @@ const NAV_ITEMS = [
 export default function Header({
   currentUser,
   categories,
+  settings,
   cartCount,
   wishlistCount,
   onOpenCart,
@@ -44,31 +47,30 @@ export default function Header({
     onLogout();
   };
 
+  const dashboardPath = getHomeRouteForRole(currentUser?.role);
+  const dashboardLabel =
+    currentUser?.role === 'super_admin'
+      ? 'Owner Panel'
+      : currentUser?.role === 'partner'
+        ? 'Seller Hub'
+        : 'Dashboard';
+
   return (
     <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
-      <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-1.5 text-xs font-medium sm:px-6">
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5" /> Free delivery on orders above ₹499
-          </span>
+      {settings.announcementText ? (
+        <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white">
+          <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-1.5 text-xs font-medium sm:px-6">
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5" /> {settings.announcementText}
+            </span>
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center gap-4 lg:h-20">
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-2.5"
-            aria-label="Manyatamart home"
-          >
-            {/* Brand Logo */}
-            <img
-              src="/images/Logo_Design.jpeg"
-              alt="Manyatamart Logo"
-              className="h-11 w-11 rounded-xl object-contain"
-            />
-
-            {/* Brand Name */}
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Manyatamart home">
+            <img src="/images/Logo_Design.jpeg" alt="Manyatamart Logo" className="h-11 w-11 rounded-xl object-contain" />
             <span className="font-display text-xl font-bold tracking-tight text-slate-900">
               Manyata<span className="text-brand-600">mart</span>
             </span>
@@ -94,9 +96,7 @@ export default function Header({
                 end={item.end}
                 className={({ isActive }) =>
                   `rounded-lg px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`
                 }
               >
@@ -108,24 +108,29 @@ export default function Header({
           <div className="ml-auto flex items-center gap-2">
             {currentUser ? (
               <div className="hidden items-center gap-1 sm:flex">
-                <span className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
+                <Link
+                  to={dashboardPath}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-100"
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  {dashboardLabel}
+                </Link>
+                <span className="hidden items-center gap-1.5 px-2 text-sm font-medium text-slate-600 xl:inline-flex">
                   <UserIcon className="h-4 w-4" />
                   {currentUser.name.split(' ')[0]}
                 </span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-red-600"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-red-600"
+                  aria-label="Logout"
                 >
-                  <LogOut className="h-4 w-4" /> Logout
+                  <LogOut className="h-4 w-4" />
                 </button>
               </div>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
-                <Link
-                  to="/login"
-                  className="rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
-                >
+                <Link to="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
                   Login
                 </Link>
                 <Link to="/register" className="btn-primary px-4 py-2 text-sm">
@@ -218,17 +223,18 @@ export default function Header({
           </nav>
           <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
             {currentUser ? (
-              <button type="button" onClick={handleLogout} className="btn-secondary col-span-2">
-                <LogOut className="h-4 w-4" /> Logout ({currentUser.name.split(' ')[0]})
-              </button>
+              <>
+                <Link to={dashboardPath} onClick={() => setMenuOpen(false)} className="btn-primary">
+                  {dashboardLabel}
+                </Link>
+                <button type="button" onClick={handleLogout} className="btn-secondary">
+                  <LogOut className="h-4 w-4" /> Logout
+                </button>
+              </>
             ) : (
               <>
-                <Link to="/login" onClick={() => setMenuOpen(false)} className="btn-secondary">
-                  Login
-                </Link>
-                <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary">
-                  Register
-                </Link>
+                <Link to="/login" onClick={() => setMenuOpen(false)} className="btn-secondary">Login</Link>
+                <Link to="/register" onClick={() => setMenuOpen(false)} className="btn-primary">Register</Link>
               </>
             )}
           </div>
