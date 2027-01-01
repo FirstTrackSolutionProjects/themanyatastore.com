@@ -83,6 +83,8 @@ export interface SiteSettings {
   heroSubtitle: string;
   freeDeliveryThreshold: number;
   deliveryFee: number;
+  handlingFee?: number;
+  defaultEtaMinutes?: number;
   supportEmail: string;
   supportPhone: string;
   hideNonGroceryCategories: boolean;
@@ -112,6 +114,8 @@ export interface OrderRecord {
   customerPhone?: string | null;
   subtotal: number;
   deliveryFee: number;
+  handlingFee?: number;
+  defaultEtaMinutes?: number;
   total: number;
   createdAt: string;
   items: OrderItemSummary[];
@@ -134,4 +138,35 @@ export interface PartnerTicket {
     email: string;
     partnerProfile?: { businessName: string } | null;
   };
+}
+
+export interface ServiceZoneCheck {
+  serviceable: boolean;
+  pincode: string;
+  areaName?: string;
+  city?: string;
+  etaMinutes?: number;
+  message: string;
+}
+
+export interface SavedAddress {
+  id: number;
+  label: string;
+  line1: string;
+  landmark?: string | null;
+  city: string;
+  pincode: string;
+  phone?: string | null;
+  isDefault: boolean;
+}
+
+export interface PromoCoupon {
+  id: number;
+  code: string;
+  description?: string | null;
+  discountType: 'percent' | 'flat';
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscount?: number | null;
+  isActive?: boolean;
 }

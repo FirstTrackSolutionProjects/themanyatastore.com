@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import Header from './components/shared/Header';
 import Footer from './components/shared/Footer';
 import ScrollToTop from './components/shared/ScrollToTop';
+import CartDrawer from './components/shared/CartDrawer';
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
 import ProductDetailPage from './pages/ProductDetailPage';
@@ -76,6 +77,9 @@ export default function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>(getStoredCart);
   const [wishlistIds, setWishlistIds] = useState<number[]>(getStoredWishlist);
   const [loading, setLoading] = useState(true);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [pincode, setPincode] = useState(() => localStorage.getItem('manyatamart_pincode') || '700001');
+  const [etaMinutes, setEtaMinutes] = useState<number>(15);
   const [catalogError, setCatalogError] = useState('');
 
   const loadCatalog = useCallback(async () => {
@@ -167,6 +171,7 @@ export default function App() {
 
   const clearCart = () => setCartItems([]);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cartItems.reduce((sum, item) => sum + (item.product.salePrice ?? item.product.price) * item.quantity, 0);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -177,7 +182,7 @@ export default function App() {
         settings={settings}
         cartCount={cartCount}
         wishlistCount={wishlistIds.length}
-        onOpenCart={() => navigate('/cart')}
+        onOpenCart={() => setCartOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -263,6 +268,8 @@ export default function App() {
                   cartItems={cartItems}
                   currentUser={currentUser!}
                   settings={settings}
+                  defaultPincode={pincode}
+                  etaMinutes={etaMinutes}
                   onOrderPlaced={clearCart}
                 />
               </RequireRole>
@@ -306,6 +313,32 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+
+      <CartDrawer
+        open={cartOpen}
+        cartItems={cartItems}
+        settings={settings}
+        etaMinutes={etaMinutes}
+        onClose={() => setCartOpen(false)}
+        onUpdateQuantity={updateQuantity}
+        onRemoveItem={removeItem}
+      />
+
+      {cartCount > 0 && !cartOpen ? (
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="flex w-full items-center justify-between rounded-2xl bg-brand-700 px-5 py-3.5 text-white shadow-2xl shadow-brand-900/30 transition hover:bg-brand-800 active:scale-[0.99]"
+          >
+            <div className="text-left">
+              <p className="text-xs font-medium text-brand-100">{cartCount} item{cartCount > 1 ? 's' : ''} • {etaMinutes} min delivery</p>
+              <p className="text-base font-bold">₹{cartTotal}</p>
+            </div>
+            <span className="rounded-xl bg-white/15 px-3.5 py-1.5 text-sm font-bold">View Cart →</span>
+          </button>
+        </div>
+      ) : null}
 
       <Footer categories={categories} />
     </div>

@@ -104,3 +104,33 @@ export async function submitProductReview(
     { method: 'POST', body: JSON.stringify(payload) }
   );
 }
+
+export async function checkServiceZone(pincode: string) {
+  return apiFetch<{
+    serviceable: boolean;
+    pincode: string;
+    areaName?: string;
+    city?: string;
+    etaMinutes?: number;
+    message: string;
+  }>(`/api/zones/check?pincode=${encodeURIComponent(pincode)}`);
+}
+
+export async function fetchActiveCoupons() {
+  return apiFetch<Array<{
+    id: number;
+    code: string;
+    description?: string | null;
+    discountType: 'percent' | 'flat';
+    discountValue: number;
+    minOrderAmount: number;
+    maxDiscount?: number | null;
+  }>>('/api/coupons/active');
+}
+
+export async function validateCouponCode(code: string, subtotal: number) {
+  return apiFetch<{ code: string; description?: string | null; discountAmount: number }>(
+    '/api/coupons/validate',
+    { method: 'POST', body: JSON.stringify({ code, subtotal }) }
+  );
+}
