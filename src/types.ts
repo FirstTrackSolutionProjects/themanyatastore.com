@@ -14,6 +14,14 @@ export interface Category {
   imageUrl?: string | null;
 }
 
+export interface ProductReview {
+  id: string;
+  author: string;
+  rating: number;
+  comment: string;
+  date: string;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -25,6 +33,12 @@ export interface Product {
   imageUrl?: string | null;
   categoryId?: number | null;
   category?: Category | null;
+  brand?: string;
+  highlights?: string[];
+  specifications?: Record<string, string>;
+  rating?: number;
+  reviewCount?: number;
+  inStock?: boolean;
 }
 
 export interface CartItem {

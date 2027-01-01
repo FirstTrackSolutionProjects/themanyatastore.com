@@ -1,13 +1,16 @@
 import { ArrowRight, Gift, Headphones, ShieldCheck, Tag, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import ProductImage from '../components/shared/ProductImage';
-import { filterStoreCategories } from '../data/catalog';
-import type { Category, Product } from '../types';
+import ProductCard from '../components/shared/ProductCard';
+import { filterStoreCategories, getProductCategoryId } from '../data/catalog';
+import type { CartItem, Category, Product } from '../types';
 
 interface HomePageProps {
   categories: Category[];
   products: Product[];
+  cartItems: CartItem[];
+  wishlistIds: number[];
   onAddToCart: (product: Product) => void;
+  onToggleWishlist: (productId: number) => void;
 }
 
 const TRUST_ITEMS = [
@@ -17,9 +20,21 @@ const TRUST_ITEMS = [
   { icon: Tag, title: 'Best Prices', desc: 'Everyday savings' },
 ];
 
-const HomePage = ({ categories, products, onAddToCart }: HomePageProps) => {
-  const visibleCategories = filterStoreCategories(categories);
-  const featured = products.slice(0, 8);
+const HomePage = ({
+  categories,
+  products,
+  cartItems,
+  wishlistIds,
+  onAddToCart,
+  onToggleWishlist,
+}: HomePageProps) => {
+  const activeCategoryIds = new Set(
+    products.map((p) => getProductCategoryId(p)).filter((id): id is number => id !== null)
+  );
+  const visibleCategories = filterStoreCategories(categories).filter((cat) =>
+    activeCategoryIds.has(cat.id)
+  );
+  const cartQtyById = new Map(cartItems.map((item) => [item.product.id, item.quantity]));
 
   return (
     <div className="home-page">
@@ -35,10 +50,12 @@ const HomePage = ({ categories, products, onAddToCart }: HomePageProps) => {
             <h1 className="mt-5 font-serif text-5xl font-bold leading-tight text-brand-900 sm:text-6xl">
               Groceries & essentials,
               <br />
-              <span className="bg-gradient-to-r from-brand-600 to-purple-600 bg-clip-text text-transparent">delivered fast.</span>
+              <span className="bg-gradient-to-r from-brand-600 to-purple-600 bg-clip-text text-transparent">
+                delivered fast.
+              </span>
             </h1>
             <p className="mt-5 max-w-lg text-lg text-brand-700">
-              Shop vegetables, dairy, snacks, bakery, personal care and everyday staples from ManyataStore, all at fair prices.
+              Shop vegetables, dairy, snacks, bakery, personal care and everyday staples from Manyatamart, all at fair prices.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/shop" className="btn-primary">
@@ -52,7 +69,11 @@ const HomePage = ({ categories, products, onAddToCart }: HomePageProps) => {
 
           <div className="relative">
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-white shadow-2xl shadow-brand-500/20">
-              <img src="/images/photos/background_iamges.jpg" alt="ManyataStore grocery aisle" className="h-full w-full object-cover" />
+              <img
+                src="/images/photos/background_iamges.jpg"
+                alt="Manyatamart grocery aisle"
+                className="h-full w-full object-cover"
+              />
             </div>
           </div>
         </div>
@@ -82,57 +103,48 @@ const HomePage = ({ categories, products, onAddToCart }: HomePageProps) => {
           <p className="mt-2 text-brand-500">Everything for your kitchen, home and family</p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-9">
           {visibleCategories.map((category) => (
             <Link key={category.id} to={`/shop?category=${category.id}`} className="ms-cat-card">
               <span className="ms-cat-image">
                 {category.imageUrl ? (
-                  <img src={category.imageUrl} alt="" loading="lazy" className="h-full w-full object-contain" />
+                  <img src={category.imageUrl} alt={category.name} loading="lazy" className="h-full w-full object-contain" />
                 ) : (
-                  <span className="text-2xl" aria-hidden="true">🧴</span>
+                  <span className="text-2xl" aria-hidden="true">🛒</span>
                 )}
               </span>
-              <span className="text-center text-xs font-semibold leading-tight text-brand-900 sm:text-sm">{category.name}</span>
+              <span className="text-center text-xs font-semibold leading-tight text-brand-900 sm:text-sm">
+                {category.name}
+              </span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
+      {/* ALL PRODUCTS (identical to Shop page) */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-serif text-4xl font-bold text-brand-900">Featured Products</h2>
-            <p className="mt-2 text-brand-500">Handpicked just for you</p>
+            <h2 className="font-serif text-4xl font-bold text-brand-900">All Products</h2>
+            <p className="mt-2 text-brand-500">
+              Showing all {products.length} products — same catalog and buttons as Shop
+            </p>
           </div>
           <Link to="/shop" className="btn-secondary">
-            View All <ArrowRight className="h-4 w-4" />
+            Filter in Shop <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-          {featured.map((product) => (
-            <div key={product.id} className="ms-product-card">
-              <Link to={`/product/${product.id}`} className="ms-product-image">
-                {product.salePrice && product.salePrice < product.price ? <span className="ms-sale-badge">SALE</span> : null}
-                <ProductImage product={product} />
-              </Link>
-              <div className="flex flex-1 flex-col p-4">
-                <p className="text-xs text-brand-400">{product.unit ?? product.category?.name ?? 'Essentials'}</p>
-                <Link to={`/product/${product.id}`} className="mt-1 line-clamp-2 font-serif text-base font-bold text-brand-900 hover:text-brand-700">
-                  {product.name}
-                </Link>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-lg font-bold text-brand-700">₹{product.salePrice ?? product.price}</span>
-                  {product.regularPrice && product.regularPrice > product.price ? (
-                    <span className="text-sm text-brand-300 line-through">₹{product.regularPrice}</span>
-                  ) : null}
-                </div>
-                <button type="button" onClick={() => onAddToCart(product)} className="btn-primary mt-4 w-full py-2.5 text-sm">
-                  Add to Cart
-                </button>
-              </div>
-            </div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              cartQuantity={cartQtyById.get(product.id) ?? 0}
+              isWishlisted={wishlistIds.includes(product.id)}
+              onAddToCart={onAddToCart}
+              onToggleWishlist={onToggleWishlist}
+            />
           ))}
         </div>
       </section>

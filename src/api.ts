@@ -1,4 +1,4 @@
-import { API_BASE_URL, API_ORIGIN, resolveAssetUrl } from './config';
+import { API_BASE_URL, resolveAssetUrl } from './config';
 import { LOCAL_CATEGORIES, LOCAL_PRODUCTS, filterStoreCategories, filterStoreProducts } from './data/catalog';
 import type { Category, Product } from './types';
 
@@ -15,10 +15,15 @@ function normalizeCategory(category: Category): Category {
 }
 
 function normalizeProduct(product: Product): Product {
+  const fallback = LOCAL_PRODUCTS.find(
+    (local) => local.id === product.id || local.name.toLowerCase() === product.name.toLowerCase()
+  );
   return {
+    ...fallback,
     ...product,
-    imageUrl: resolveAssetUrl(product.imageUrl),
-    category: product.category ? normalizeCategory(product.category) : product.category ?? null,
+    categoryId: product.categoryId ?? product.category?.id ?? fallback?.categoryId ?? null,
+    imageUrl: resolveAssetUrl(product.imageUrl) || fallback?.imageUrl || null,
+    category: product.category ? normalizeCategory(product.category) : fallback?.category ?? null,
   };
 }
 
@@ -37,7 +42,7 @@ export async function fetchProducts(): Promise<Product[]> {
 
 export async function fetchCategories(): Promise<Category[]> {
   try {
-    const response = await fetchWithTimeout(`${API_ORIGIN}/categories`);
+    const response = await fetchWithTimeout(`${API_BASE_URL}/categories`);
     if (!response.ok) throw new Error('Failed to fetch categories');
     const data = (await response.json()) as Category[];
     if (!Array.isArray(data)) throw new Error('Unexpected categories response');

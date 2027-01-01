@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Facebook, Instagram, Mail, ShoppingBag, Twitter } from 'lucide-react';
+import { Facebook, Instagram, Mail, Twitter } from 'lucide-react';
 import type { Category } from '../../types';
 
 interface Props {
@@ -42,12 +42,21 @@ export default function Footer({ categories }: Props) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-1">
-            <Link to="/" className="flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-400 text-white">
-                <ShoppingBag className="h-5 w-5" />
-              </span>
+            <Link
+              to="/"
+              className="flex items-center gap-2.5"
+              aria-label="Manyatamart home"
+            >
+              {/* Brand Logo */}
+              <img
+                src="/images/Logo_Design.jpeg"
+                alt="Manyatamart"
+                className="h-10 w-10 rounded-xl object-contain"
+              />
+
+              {/* Brand Name */}
               <span className="font-display text-xl font-bold text-slate-900">
-                Manyata<span className="text-brand-600">Store</span>
+                Manyata<span className="text-brand-600">mart</span>
               </span>
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-slate-500">
@@ -126,8 +135,8 @@ export default function Footer({ categories }: Props) {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row">
-          <p>© {new Date().getFullYear()} ManyataStore. All rights reserved.</p>
-          <p>themanyatastore.com</p>
+          <p>© {new Date().getFullYear()} Manyatamart. All rights reserved.</p>
+          <p>manyatamart.com</p>
         </div>
       </div>
     </footer>

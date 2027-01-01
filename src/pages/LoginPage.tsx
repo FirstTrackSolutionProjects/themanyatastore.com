@@ -47,7 +47,7 @@ export default function LoginPage({ onAuthenticated }: Props) {
     <div className="mx-auto grid min-h-[70vh] max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-20">
       <div className="hidden lg:block">
         <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Welcome back</p>
-        <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-slate-900">Log in to ManyataStore</h1>
+        <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-slate-900">Log in to Manyatamart</h1>
         <p className="mt-4 max-w-md text-base leading-relaxed text-slate-500">
           Track your orders, manage your addresses and earn rewards by referring friends.
         </p>
@@ -114,7 +114,7 @@ export default function LoginPage({ onAuthenticated }: Props) {
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-500">
-          New to ManyataStore?{' '}
+          New to Manyatamart?{' '}
           <Link to="/register" state={location.state} className="font-semibold text-brand-700 hover:text-brand-800">
             Create an account
           </Link>

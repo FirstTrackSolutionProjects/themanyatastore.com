@@ -63,7 +63,7 @@ export default function RegisterPage({ onAuthenticated }: Props) {
   return (
     <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-20">
       <div className="hidden lg:block">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Join ManyataStore</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Join Manyatamart</p>
         <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-slate-900">Create your account</h1>
         <ul className="mt-8 space-y-3 text-base text-slate-600">
           <li>✓ Fresh groceries and everyday essentials</li>
@@ -140,7 +140,7 @@ export default function RegisterPage({ onAuthenticated }: Props) {
           <label className="flex items-start gap-3 text-sm text-slate-600">
             <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} className="mt-1 h-4 w-4 accent-brand-600" />
             <span>
-              I agree to the <Link to="/privacy-policy" className="font-semibold text-brand-700">Privacy Policy</Link> and the ManyataStore terms.
+              I agree to the <Link to="/privacy-policy" className="font-semibold text-brand-700">Privacy Policy</Link> and the Manyatamart terms.
             </span>
           </label>
 

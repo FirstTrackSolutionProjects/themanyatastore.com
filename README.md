@@ -1,4 +1,4 @@
-# ManyataStore (themanyatastore.com)
+# Manyatamart (manyatamart.com)
 
 Grocery e-commerce storefront built with React, TypeScript, Vite, React Router and Tailwind CSS.
 It works in two modes: with the backend API (`VITE_API_ORIGIN`) or, if the API is unreachable,
@@ -32,7 +32,7 @@ Products without an image automatically show their category image.
 
 ## Changes in this version
 
-- Brand renamed to ManyataStore (header, footer, titles, meta).
+- Brand renamed to Manyatamart (header, footer, titles, meta).
 - Ready-to-eat categories removed from the storefront.
 - Category section shows images.
 - Product images fixed: backend relative paths are resolved, and missing images fall back to category images.

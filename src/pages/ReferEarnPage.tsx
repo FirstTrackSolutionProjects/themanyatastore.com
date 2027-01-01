@@ -64,7 +64,7 @@ export default function ReferEarnPage({ currentUser }: Props) {
 
   const inviteUrl = data ? `${window.location.origin}/register?ref=${encodeURIComponent(data.referralCode)}` : '';
   const inviteText = data
-    ? `Join ManyataStore with my referral code ${data.referralCode}. We both get reward points after your first order: ${inviteUrl}`
+    ? `Join Manyatamart with my referral code ${data.referralCode}. We both get reward points after your first order: ${inviteUrl}`
     : '';
 
   const copyInvite = async () => {
@@ -83,7 +83,7 @@ export default function ReferEarnPage({ currentUser }: Props) {
     if (!inviteText) return;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Join ManyataStore', text: inviteText });
+        await navigator.share({ title: 'Join Manyatamart', text: inviteText });
       } catch {
         /* share sheet dismissed */
       }
@@ -97,7 +97,7 @@ export default function ReferEarnPage({ currentUser }: Props) {
       <div className="mx-auto max-w-5xl">
         <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-600 to-purple-600 p-8 text-white shadow-lg sm:p-12">
           <Gift className="h-10 w-10 text-white/90" />
-          <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-brand-100">ManyataStore Refer & Earn</p>
+          <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-brand-100">Manyatamart Refer & Earn</p>
           <h1 className="mt-3 max-w-2xl font-serif text-3xl font-bold sm:text-5xl">Invite friends. Earn reward points together.</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-white/90">
             Share your invite code. When a friend signs up and completes their first order, you earn 100 points and they get 50 points.
@@ -174,7 +174,7 @@ export default function ReferEarnPage({ currentUser }: Props) {
                 <ul className="mt-3 divide-y divide-slate-100">
                   {data.referrals.map((referral) => (
                     <li key={referral.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                      <span className="font-medium text-slate-800">{referral.name || 'ManyataStore member'}</span>
+                      <span className="font-medium text-slate-800">{referral.name || 'Manyatamart member'}</span>
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-bold ${
                           referral.rewarded ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600'
@@ -194,7 +194,7 @@ export default function ReferEarnPage({ currentUser }: Props) {
           <section className="card mt-8 p-8">
             <h2 className="text-xl font-bold text-slate-900">Start inviting friends</h2>
             <p className="mt-2 leading-7 text-slate-600">
-              Create a free ManyataStore account to get your personal referral code and track the friends who join.
+              Create a free Manyatamart account to get your personal referral code and track the friends who join.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/register" className="btn-primary">Create account</Link>
@@ -204,7 +204,7 @@ export default function ReferEarnPage({ currentUser }: Props) {
         )}
 
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-          Reward points are credited after the invited friend completes their first successful order. Points can be used as per ManyataStore rewards terms.
+          Reward points are credited after the invited friend completes their first successful order. Points can be used as per Manyatamart rewards terms.
         </p>
       </div>
     </main>
